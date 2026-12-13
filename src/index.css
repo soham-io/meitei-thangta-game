@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Cinzel', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #100e0d;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Handcrafted lacquered ebony & antique bronze martial-arts menu surfaces */
+.dojo-panel {
+  background-color: #191512;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 240, 215, 0.015) 0px,
+      rgba(255, 240, 215, 0.015) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(ellipse at top center, rgba(212, 168, 83, 0.08) 0%, transparent 62%),
+    linear-gradient(180deg, #211c18 0%, #171311 55%, #120f0d 100%);
+  border: 1px solid #6e5738;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 1px 0 rgba(236, 203, 143, 0.18),
+    inset 0 0 0 1px rgba(139, 111, 71, 0.16),
+    inset 0 -18px 32px rgba(0, 0, 0, 0.35),
+    0 24px 56px rgba(0, 0, 0, 0.68),
+    0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.dojo-inset {
+  background-color: #100d0b;
+  background-image: linear-gradient(180deg, #0d0b09 0%, #15120f 100%);
+  border: 1px solid #483928;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(232, 198, 138, 0.08);
+}
+
+.dojo-tab {
+  border-radius: 2px;
+  border: 1px solid transparent;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.dojo-tab-active-bronze {
+  background-image: linear-gradient(180deg, #9d6d32 0%, #784f1f 100%);
+  border-color: #c8964e;
+  color: #faf4e8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 165, 0.32),
+    0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.dojo-tab-active-crimson {
+  background-image: linear-gradient(180deg, #a62b24 0%, #7b1c18 100%);
+  border-color: #d05844;
+  color: #faf4e8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 195, 175, 0.28),
+    0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.dojo-cta {
+  background-image: linear-gradient(180deg, #c23925 0%, #99221c 56%, #741713 100%);
+  border: 1px solid #d47b47;
+  border-radius: 3px;
+  color: #fbf5ea;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 214, 158, 0.42),
+    inset 0 -2px 0 rgba(52, 8, 6, 0.65),
+    0 6px 18px rgba(0, 0, 0, 0.48);
+  transition: transform 120ms ease, filter 150ms ease, border-color 150ms ease;
+}
+
+.dojo-cta:hover {
+  filter: brightness(1.09);
+  border-color: #e4975d;
+}
+
+.dojo-cta:active {
+  transform: translateY(1px);
+  filter: brightness(0.96);
+}
+
+.dojo-btn {
+  background-image: linear-gradient(180deg, #29231e 0%, #1d1815 100%);
+  border: 1px solid #5c4832;
+  border-radius: 3px;
+  color: #e5dccd;
+  box-shadow:
+    inset 0 1px 0 rgba(235, 200, 142, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.38);
+  transition: transform 120ms ease, border-color 150ms ease, background-image 150ms ease, color 150ms ease;
+}
+
+.dojo-btn:hover {
+  background-image: linear-gradient(180deg, #332b25 0%, #241e1a 100%);
+  border-color: #8c6e46;
+  color: #f6efe2;
+}
+
+.dojo-btn:active {
+  transform: translateY(1px);
+}
+
+.dojo-title-text {
+  background: linear-gradient(180deg, #f9f2e4 0%, #e7d1a3 64%, #c49b56 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.78));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
