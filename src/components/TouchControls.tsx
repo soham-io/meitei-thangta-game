@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Shield, Sparkles, Sword, Zap } from 'lucide-react';
 import { InputState } from '../game/types';
 
@@ -10,8 +10,8 @@ interface TouchControlsProps {
 
 export function TouchControls({ touchInputRef, focus, visible }: TouchControlsProps) {
   const padRef = useRef<HTMLDivElement | null>(null);
-
-  if (!visible) return null;
+  const [stickOffset, setStickOffset] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
 
   const updateDpadFromTouch = (clientX: number, clientY: number) => {
     const el = padRef.current;
@@ -21,11 +21,17 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
     const cy = rect.top + rect.height / 2;
     const dx = clientX - cx;
     const dy = clientY - cy;
+    const maxTravel = rect.width * 0.28;
+    const distance = Math.hypot(dx, dy);
+    const scale = distance > maxTravel ? maxTravel / distance : 1;
+    const stickX = dx * scale;
+    const stickY = dy * scale;
 
     touchInputRef.current.left = dx < -16;
     touchInputRef.current.right = dx > 16;
     touchInputRef.current.up = dy < -24;
     touchInputRef.current.down = dy > 22;
+    setStickOffset({ x: stickX, y: stickY });
     if (dy < -32) {
       touchInputRef.current.jumpPressed = true;
     }
@@ -36,7 +42,29 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
     touchInputRef.current.right = false;
     touchInputRef.current.up = false;
     touchInputRef.current.down = false;
+    setStickOffset({ x: 0, y: 0 });
+    setIsDragging(false);
   };
+
+  useEffect(() => {
+    if (!visible) {
+      clearDpad();
+      touchInputRef.current.guardHeld = false;
+    }
+  }, [visible, touchInputRef]);
+
+  useEffect(
+    () => () => {
+      touchInputRef.current.left = false;
+      touchInputRef.current.right = false;
+      touchInputRef.current.up = false;
+      touchInputRef.current.down = false;
+      touchInputRef.current.guardHeld = false;
+    },
+    [touchInputRef]
+  );
+
+  if (!visible) return null;
 
   const canSpecial = focus >= 50;
 
@@ -50,19 +78,29 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
         ref={padRef}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
+          setIsDragging(true);
           updateDpadFromTouch(e.clientX, e.clientY);
         }}
         onPointerMove={(e) => {
           if (e.buttons > 0 || e.pointerType === 'touch') {
+            setIsDragging(true);
             updateDpadFromTouch(e.clientX, e.clientY);
           }
         }}
         onPointerUp={clearDpad}
         onPointerCancel={clearDpad}
-        className="pointer-events-auto relative w-36 h-36 rounded-full bg-black/30 border border-white/15 backdrop-blur-xs flex items-center justify-center"
+        onLostPointerCapture={clearDpad}
+        className="pointer-events-auto relative w-[clamp(9rem,42vw,10.75rem)] h-[clamp(9rem,42vw,10.75rem)] sm:w-36 sm:h-36 rounded-full bg-black/30 border border-white/15 backdrop-blur-xs flex items-center justify-center"
         aria-label="Movement Directional Pad"
       >
-        <div className="w-12 h-12 rounded-full bg-white/15 border border-white/25" />
+        <div
+          className="joystick-thumb absolute left-1/2 top-1/2 w-12 h-12 rounded-full bg-white/20 border border-white/40"
+          style={{
+            transform: `translate(calc(-50% + ${stickOffset.x}px), calc(-50% + ${stickOffset.y}px))`,
+            transition: isDragging ? 'none' : 'transform 140ms ease-out',
+          }}
+          aria-hidden="true"
+        />
         <span className="absolute top-2 text-[10px] font-semibold tracking-wider text-white/60">JUMP</span>
         <span className="absolute bottom-2 text-[10px] font-semibold tracking-wider text-white/60">CROUCH</span>
         <span className="absolute left-2.5 text-[10px] font-semibold text-white/60">L</span>
@@ -83,7 +121,7 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
           onPointerCancel={() => {
             touchInputRef.current.guardHeld = false;
           }}
-          className="w-14 h-14 rounded-full bg-black/35 active:bg-stone-700/60 border border-white/20 text-stone-100 flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
+          className="w-[clamp(3.5rem,17vw,4.25rem)] h-[clamp(3.5rem,17vw,4.25rem)] sm:w-14 sm:h-14 rounded-full bg-black/35 active:bg-stone-700/60 border border-white/20 text-stone-100 flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
           aria-label="Guard and Parry"
         >
           <Shield className="w-4 h-4" />
@@ -98,7 +136,7 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
               touchInputRef.current.specialPressed = true;
             }
           }}
-          className={`w-14 h-14 rounded-full border flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs transition-opacity ${
+          className={`w-[clamp(3.5rem,17vw,4.25rem)] h-[clamp(3.5rem,17vw,4.25rem)] sm:w-14 sm:h-14 rounded-full border flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs transition-opacity ${
             canSpecial
               ? 'bg-amber-500/35 border-amber-300/80 text-amber-100 active:bg-amber-500/60'
               : 'bg-black/25 border-white/10 text-white/35'
@@ -115,7 +153,7 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
             e.preventDefault();
             touchInputRef.current.bladePressed = true;
           }}
-          className="w-16 h-16 rounded-full bg-red-900/45 active:bg-red-700/70 border border-red-400/50 text-white flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
+          className="w-[clamp(4rem,19vw,4.75rem)] h-[clamp(4rem,19vw,4.75rem)] sm:w-16 sm:h-16 rounded-full bg-red-900/45 active:bg-red-700/70 border border-red-400/50 text-white flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
           aria-label="Blade Attack"
         >
           <Sword className="w-5 h-5" />
@@ -128,7 +166,7 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
             e.preventDefault();
             touchInputRef.current.kickPressed = true;
           }}
-          className="w-16 h-16 rounded-full bg-amber-900/45 active:bg-amber-700/70 border border-amber-400/50 text-white flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
+          className="w-[clamp(4rem,19vw,4.75rem)] h-[clamp(4rem,19vw,4.75rem)] sm:w-16 sm:h-16 rounded-full bg-amber-900/45 active:bg-amber-700/70 border border-amber-400/50 text-white flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
           aria-label="Kick Attack"
         >
           <Zap className="w-5 h-5" />

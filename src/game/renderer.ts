@@ -427,7 +427,6 @@ export function drawArenaAndFighters(
   timeSec: number,
   camera: CameraState,
   bgImage: HTMLImageElement | null,
-  fightersImage: HTMLImageElement | null,
   p1: FighterState,
   p2: FighterState,
   particles: Particle[],
@@ -443,28 +442,21 @@ export function drawArenaAndFighters(
 
   const minZoom = 1.07;
   const effectiveZoom = Math.max(minZoom, camera.zoom);
+  const isMobilePortrait = height > width && width < 900;
 
-  // 1. Background Layer (Zero cropping/alteration: pure aspect-preserving cover + parallax wobble)
+  // 1. Background Layer (aspect-preserving cover)
   ctx.save();
-  ctx.translate(width / 2 + shakeX, height / 2 + shakeY);
-  ctx.rotate(camera.tilt);
-  const bgScale = effectiveZoom * 1.02;
-  ctx.scale(bgScale, bgScale);
-
-  // Parallax offset from camera.x
-  const bgParallaxX = -camera.x * 0.24 + swayX * 0.65;
-  const bgParallaxY = swayY * 0.65;
-
   if (bgImage && bgImage.complete && bgImage.naturalWidth > 0) {
     const imgW = bgImage.naturalWidth;
     const imgH = bgImage.naturalHeight;
-    const coverScale = Math.max(width / imgW, height / imgH);
+    const coverScale = Math.max(width / imgW, height / imgH) * (isMobilePortrait ? 1.04 : 1);
     const drawW = imgW * coverScale;
     const drawH = imgH * coverScale;
+    const backgroundOffsetY = isMobilePortrait ? -height * 0.02 : 0;
     ctx.drawImage(
       bgImage,
-      -drawW / 2 + bgParallaxX,
-      -drawH / 2 + bgParallaxY,
+      (width - drawW) / 2,
+      (height - drawH) / 2 + backgroundOffsetY,
       drawW,
       drawH
     );
@@ -482,7 +474,8 @@ export function drawArenaAndFighters(
   ctx.restore();
 
   // 2. World Layer (Arena Ground + Fighters + Slash Trails + Particles)
-  const groundScreenY = height * 0.81;
+  const groundScreenY = height * (isMobilePortrait ? 0.78 : 0.81);
+  drawFooterBoard(ctx, width, height, groundScreenY);
   const worldScale = (Math.min(width / 1180, height / 680) * 1.06) * effectiveZoom;
 
   ctx.save();
@@ -508,8 +501,8 @@ export function drawArenaAndFighters(
   }
 
   // Draw fighters
-  const p1Tip = drawFighter(ctx, p1, timeSec, fightersImage);
-  const p2Tip = drawFighter(ctx, p2, timeSec, fightersImage);
+  const p1Tip = drawFighter(ctx, p1, timeSec);
+  const p2Tip = drawFighter(ctx, p2, timeSec);
 
   // Draw particles (sparks, dust, ink, embers)
   for (const pt of particles) {
@@ -557,6 +550,65 @@ export function drawArenaAndFighters(
   return { p1Tip, p2Tip };
 }
 
+function drawFooterBoard(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  groundScreenY: number
+) {
+  const centerX = width / 2;
+  const topY = groundScreenY;
+  const nearY = Math.min(height * 0.94, topY + Math.min(height * 0.13, 118));
+  const frontY = Math.min(height * 0.98, nearY + Math.min(height * 0.035, 24));
+  const topHalfWidth = Math.min(width * 0.38, 510);
+  const nearHalfWidth = Math.min(width * 0.46, 580);
+
+  ctx.save();
+
+  const topGradient = ctx.createLinearGradient(0, topY, 0, nearY);
+  topGradient.addColorStop(0, '#725034');
+  topGradient.addColorStop(1, '#38251a');
+  ctx.beginPath();
+  ctx.moveTo(centerX - topHalfWidth, topY);
+  ctx.lineTo(centerX + topHalfWidth, topY);
+  ctx.lineTo(centerX + nearHalfWidth, nearY);
+  ctx.lineTo(centerX - nearHalfWidth, nearY);
+  ctx.closePath();
+  ctx.fillStyle = topGradient;
+  ctx.fill();
+  ctx.strokeStyle = '#b58a54';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(24, 14, 9, 0.75)';
+  ctx.lineWidth = 2;
+  for (let plank = 1; plank < 8; plank++) {
+    const fraction = plank / 8;
+    const topX = centerX - topHalfWidth + topHalfWidth * 2 * fraction;
+    const nearX = centerX - nearHalfWidth + nearHalfWidth * 2 * fraction;
+    ctx.beginPath();
+    ctx.moveTo(topX, topY);
+    ctx.lineTo(nearX, nearY);
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(centerX - nearHalfWidth, nearY);
+  ctx.lineTo(centerX + nearHalfWidth, nearY);
+  ctx.lineTo(centerX + nearHalfWidth, frontY);
+  ctx.lineTo(centerX - nearHalfWidth, frontY);
+  ctx.closePath();
+  const frontGradient = ctx.createLinearGradient(0, nearY, 0, frontY);
+  frontGradient.addColorStop(0, '#553820');
+  frontGradient.addColorStop(1, '#281911');
+  ctx.fillStyle = frontGradient;
+  ctx.fill();
+  ctx.strokeStyle = '#9b7144';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawSlashTrail(ctx: CanvasRenderingContext2D, fighter: FighterState) {
   const pts = fighter.slashTrail;
   if (pts.length < 2) return;
@@ -580,8 +632,7 @@ function drawSlashTrail(ctx: CanvasRenderingContext2D, fighter: FighterState) {
 function drawFighter(
   ctx: CanvasRenderingContext2D,
   fighter: FighterState,
-  timeSec: number,
-  fightersImage: HTMLImageElement | null
+  timeSec: number
 ): RenderedSwordTip {
   const isP1 = fighter.id === 'p1';
   const bodyFill = '#07070a';
@@ -598,33 +649,6 @@ function drawFighter(
       : isP1
       ? '#e2e8f0'
       : '#fca5a5';
-
-  // If custom fighters.png is loaded, draw custom fighter sprite with dynamic martial lean & squash
-  if (fightersImage && fightersImage.complete && fightersImage.naturalWidth > 0) {
-    const imgW = fightersImage.naturalWidth;
-    const imgH = fightersImage.naturalHeight;
-    const splitSheet = imgW >= imgH * 1.25;
-    const sx = splitSheet ? (isP1 ? 0 : imgW / 2) : 0;
-    const sw = splitSheet ? imgW / 2 : imgW;
-    const sh = imgH;
-    const targetH = 192;
-    const targetW = (sw / sh) * targetH;
-
-    const pose = getFighterPose(fighter, timeSec);
-    ctx.save();
-    ctx.translate(fighter.x, fighter.y);
-    ctx.scale(fighter.facing, 1);
-    ctx.rotate(pose.torsoLean * 0.35);
-    const crouchScaleY = pose.hipY < 55 ? 0.8 : 1;
-    ctx.scale(1, crouchScaleY);
-    ctx.drawImage(fightersImage, sx, 0, sw, sh, -targetW / 2, -targetH, targetW, targetH);
-    ctx.restore();
-
-    return {
-      x: fighter.x + fighter.facing * 75,
-      y: fighter.y - 105,
-    };
-  }
 
   const pose = getFighterPose(fighter, timeSec);
 

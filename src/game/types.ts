@@ -6,8 +6,8 @@ export type GamePhase =
   | 'MATCH_OVER'
   | 'PAUSED';
 
-export type Difficulty = 'APPRENTICE' | 'WARRIOR' | 'MASTER';
-export type GameMode = 'DUEL' | 'SPARRING';
+export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
+export type GameMode = 'DUEL' | 'QUICK_DUEL';
 
 export type MoveId =
   | 'khutlon_yanba'
@@ -138,11 +138,6 @@ export interface CameraState {
   tilt: number;
   shake: number;
   swayPhase: number;
-}
-
-export interface CustomArtState {
-  backgroundUrl: string | null;
-  fightersUrl: string | null;
 }
 
 export interface CareerStats {

@@ -11,6 +11,7 @@ import {
 } from './types';
 
 export const ARENA_HALF_WIDTH = 520;
+export const QUICK_DUEL_OPPONENT_MAX_HP = 60;
 const GRAVITY = 1750;
 const JUMP_VELOCITY = -690;
 const WALK_FWD_SPEED = 245;
@@ -390,14 +391,25 @@ function resolveAttackHit(
         } else {
           // Standard block with small chip damage
           const chip = Math.max(1, Math.round(hit.damage * 0.18));
-          if (mode !== 'SPARRING' || defender.id === 'p2') {
-            defender.hp = Math.max(1, defender.hp - chip);
+          if (mode !== 'QUICK_DUEL' || defender.id === 'p2') {
+            defender.hp = Math.max(mode === 'QUICK_DUEL' ? 0 : 1, defender.hp - chip);
           }
           defender.vx = attacker.facing * hit.knockbackX * 0.55;
           defender.focus = Math.min(100, defender.focus + 5);
           spawnParticles(particles, (attacker.x + defender.x) / 2, hitY, 10, 'spark', '#fbbf24', 1.0);
           onHitstop(0.04);
           camera.shake = Math.max(camera.shake, 0.35);
+          if (defender.hp <= 0) {
+            defender.action = 'DEFEAT';
+            defender.currentMove = null;
+            defender.actionTime = 0;
+            defender.actionDuration = 2.0;
+            defender.vx = attacker.facing * 260;
+            defender.vy = -180;
+            onHitstop(0.11);
+            onFlash(0.8);
+            camera.shake = Math.max(camera.shake, 0.85);
+          }
         }
         return;
       }
@@ -406,7 +418,7 @@ function resolveAttackHit(
       const isHeavy = hit.damage >= 13 || attacker.currentMove === 'khujeng_leibi';
       audioEngine.playHit(hit.isBlade, isHeavy);
 
-      if (mode === 'SPARRING') {
+      if (mode === 'QUICK_DUEL' && defender.id === 'p1') {
         defender.hp = Math.max(15, defender.hp - hit.damage);
       } else {
         defender.hp = Math.max(0, defender.hp - hit.damage);
@@ -484,11 +496,8 @@ export function stepCombatSimulation(ctx: StepContext) {
   resolveAttackHit(p1, p2, nowSec, particles, camera, mode, onCallout, onHitstop, onFlash);
   resolveAttackHit(p2, p1, nowSec, particles, camera, mode, onCallout, onHitstop, onFlash);
 
-  // Sparring passive HP regeneration after brief pause
-  if (mode === 'SPARRING') {
-    if (p2.action === 'IDLE') {
-      p2.hp = Math.min(p2.maxHp, p2.hp + dt * 16);
-    }
+  // Quick Duel keeps the player protected and lets them build focus.
+  if (mode === 'QUICK_DUEL') {
     p1.focus = Math.min(100, p1.focus + dt * 6);
   }
 

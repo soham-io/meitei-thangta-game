@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Gamepad2,
-  ImagePlus,
   Pause,
   Play,
   RotateCcw,
@@ -11,15 +10,19 @@ import {
 } from 'lucide-react';
 import { GlossaryModal } from './components/GlossaryModal';
 import { TouchControls } from './components/TouchControls';
+import arenaBackgroundUrl from './assets/images/Misty Pagoda Valley with College Banners.png';
 import { AiBrainState, computeAiInput, createAiBrain } from './game/ai';
 import { audioEngine } from './game/audio';
-import { createFighter, stepCombatSimulation } from './game/engine';
+import {
+  createFighter,
+  QUICK_DUEL_OPPONENT_MAX_HP,
+  stepCombatSimulation,
+} from './game/engine';
 import { drawArenaAndFighters } from './game/renderer';
 import {
   Callout,
   CameraState,
   CareerStats,
-  CustomArtState,
   Difficulty,
   FighterState,
   GameMode,
@@ -29,6 +32,11 @@ import {
 } from './game/types';
 
 const STATS_STORAGE_KEY = 'meitei_blade_stats_v1';
+const DIFFICULTY_LABELS: Record<Difficulty, string> = {
+  EASY: 'Easy',
+  MEDIUM: 'Medium',
+  HARD: 'Hard',
+};
 
 interface HudSnapshot {
   p1Hp: number;
@@ -79,23 +87,18 @@ export default function App() {
   const [phase, setPhase] = useState<GamePhase>('TITLE_MENU');
   const phaseRef = useRef<GamePhase>('TITLE_MENU');
 
-  const [difficulty, setDifficulty] = useState<Difficulty>('WARRIOR');
-  const difficultyRef = useRef<Difficulty>('WARRIOR');
+  const [difficulty, setDifficulty] = useState<Difficulty>('MEDIUM');
+  const difficultyRef = useRef<Difficulty>('MEDIUM');
 
-  const [mode, setMode] = useState<GameMode>('DUEL');
-  const modeRef = useRef<GameMode>('DUEL');
+  const [mode, setMode] = useState<GameMode>('QUICK_DUEL');
+  const modeRef = useRef<GameMode>('QUICK_DUEL');
 
   const [muted, setMuted] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
-  const [customArtOpen, setCustomArtOpen] = useState(false);
   const [touchOverlay, setTouchOverlay] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 860 : false
   );
   const [stats, setStats] = useState<CareerStats>(loadStats);
-  const [customArt, setCustomArt] = useState<CustomArtState>({
-    backgroundUrl: null,
-    fightersUrl: null,
-  });
 
   const [callouts, setCallouts] = useState<Callout[]>([]);
   const calloutSeqRef = useRef(1);
@@ -143,7 +146,6 @@ export default function App() {
 
   // Images
   const bgImgRef = useRef<HTMLImageElement | null>(null);
-  const fightersImgRef = useRef<HTMLImageElement | null>(null);
 
   // Keyboard & Touch input tracking
   const keysHeldRef = useRef<Set<string>>(new Set());
@@ -165,63 +167,17 @@ export default function App() {
     modeRef.current = mode;
   }, [mode]);
 
-  // Load optional custom background.png / fighters.png or fall back cleanly to procedural pagoda arena
+  // Load the shared arena background used by the title screen and gameplay canvas.
   useEffect(() => {
-    const loadImg = (
-      src: string,
-      onLoad: (img: HTMLImageElement) => void,
-      onError: () => void
-    ) => {
-      const img = new Image();
-      img.onload = () => onLoad(img);
-      img.onerror = onError;
-      img.src = src;
+    const img = new Image();
+    img.onload = () => {
+      bgImgRef.current = img;
     };
-
-    if (customArt.backgroundUrl) {
-      loadImg(
-        customArt.backgroundUrl,
-        (img) => {
-          bgImgRef.current = img;
-        },
-        () => {
-          bgImgRef.current = null;
-        }
-      );
-    } else {
-      loadImg(
-        './background.png',
-        (img) => {
-          bgImgRef.current = img;
-        },
-        () => {
-          bgImgRef.current = null;
-        }
-      );
-    }
-
-    if (customArt.fightersUrl) {
-      loadImg(
-        customArt.fightersUrl,
-        (img) => {
-          fightersImgRef.current = img;
-        },
-        () => {
-          fightersImgRef.current = null;
-        }
-      );
-    } else {
-      loadImg(
-        './fighters.png',
-        (img) => {
-          fightersImgRef.current = img;
-        },
-        () => {
-          fightersImgRef.current = null;
-        }
-      );
-    }
-  }, [customArt]);
+    img.onerror = () => {
+      bgImgRef.current = null;
+    };
+    img.src = arenaBackgroundUrl;
+  }, []);
 
   const pushCallout = useCallback((c: Omit<Callout, 'id' | 'age'>) => {
     const id = calloutSeqRef.current++;
@@ -258,7 +214,10 @@ export default function App() {
       resetRoundFighters(1);
       audioEngine.playGong();
 
-      if (selectedMode === 'SPARRING') {
+      if (selectedMode === 'QUICK_DUEL') {
+        p2Ref.current.maxHp = QUICK_DUEL_OPPONENT_MAX_HP;
+        p2Ref.current.hp = QUICK_DUEL_OPPONENT_MAX_HP;
+        p2Ref.current.trailHp = QUICK_DUEL_OPPONENT_MAX_HP;
         phaseRef.current = 'PLAYING';
         roundBannerRef.current = null;
         setPhase('PLAYING');
@@ -267,7 +226,7 @@ export default function App() {
           p1Trail: 100,
           p1Focus: 50,
           p1Combo: 0,
-          p2Hp: 100,
+          p2Hp: QUICK_DUEL_OPPONENT_MAX_HP,
           p2Trail: 100,
           p2Focus: 0,
           p2Combo: 0,
@@ -571,6 +530,22 @@ export default function App() {
                 roundBanner: banner,
               }));
             }
+          } else if (p2Ref.current.hp <= 0) {
+            p1Ref.current.action = 'VICTORY';
+            p1Ref.current.actionTime = 0;
+            p1WinsRef.current = 1;
+            p2WinsRef.current = 0;
+            audioEngine.playGong();
+            phaseRef.current = 'MATCH_OVER';
+            roundBannerRef.current = null;
+            setPhase('MATCH_OVER');
+            setHud((h) => ({
+              ...h,
+              p1Wins: 1,
+              p2Wins: 0,
+              roundBanner: null,
+              winnerText: 'Victory · Meitei Blade Prevails',
+            }));
           }
         }
       }
@@ -587,7 +562,6 @@ export default function App() {
         nowSec,
         cameraRef.current,
         bgImgRef.current,
-        fightersImgRef.current,
         p1Ref.current,
         p2Ref.current,
         particlesRef.current,
@@ -653,17 +627,6 @@ export default function App() {
     return () => cancelAnimationFrame(rafId);
   }, [pushCallout, resetRoundFighters]);
 
-  const handleUploadArt = (slot: 'backgroundUrl' | 'fightersUrl', file: File | undefined) => {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setCustomArt((prev) => ({ ...prev, [slot]: reader.result as string }));
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
   const toggleMute = () => {
     const next = !muted;
     setMuted(next);
@@ -671,9 +634,11 @@ export default function App() {
   };
 
   const inCombatView = phase !== 'TITLE_MENU';
+  const opponentMaxHp =
+    mode === 'QUICK_DUEL' ? QUICK_DUEL_OPPONENT_MAX_HP : 100;
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-[#09090b] text-stone-100">
+    <main className="fixed inset-0 overflow-hidden text-stone-100">
       {/* Full-Screen Zero-Alteration Arena Canvas */}
       <canvas
         ref={canvasRef}
@@ -752,10 +717,10 @@ export default function App() {
             <div className="shrink-0 flex flex-col items-center px-2 sm:px-4">
               <div className="px-3 py-1 bg-black/70 border border-stone-700/80 rounded-md text-center">
                 <div className="font-mono-tabular text-xl sm:text-2xl font-bold leading-none text-stone-100">
-                  {mode === 'SPARRING' ? '∞' : hud.timer}
+                  {mode === 'QUICK_DUEL' ? '∞' : hud.timer}
                 </div>
                 <div className="text-[10px] tracking-widest uppercase text-amber-400/90 mt-0.5">
-                  {mode === 'SPARRING' ? 'Sparring' : `Round ${hud.round}`}
+                  {mode === 'QUICK_DUEL' ? 'Quick Duel' : `Round ${hud.round}`}
                 </div>
               </div>
             </div>
@@ -764,7 +729,7 @@ export default function App() {
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline justify-between gap-2 mb-1">
                 <span className="font-mono-tabular text-xs text-stone-200">
-                  HP {hud.p2Hp}/100
+                  HP {hud.p2Hp}/{opponentMaxHp}
                 </span>
                 <div className="flex items-center gap-2 min-w-0">
                   {mode === 'DUEL' && (
@@ -791,11 +756,15 @@ export default function App() {
               <div className="relative h-3.5 sm:h-4 bg-black/65 border border-stone-600/80 rounded-xs overflow-hidden">
                 <div
                   className="absolute inset-y-0 right-0 bg-stone-200/80 transition-none"
-                  style={{ width: `${Math.max(0, hud.p2Trail)}%` }}
+                  style={{
+                    width: `${Math.min(100, Math.max(0, (hud.p2Trail / opponentMaxHp) * 100))}%`,
+                  }}
                 />
                 <div
                   className="absolute inset-y-0 right-0 bg-gradient-to-l from-red-800 via-red-600 to-rose-400"
-                  style={{ width: `${Math.max(0, hud.p2Hp)}%` }}
+                  style={{
+                    width: `${Math.min(100, Math.max(0, (hud.p2Hp / opponentMaxHp) * 100))}%`,
+                  }}
                 />
               </div>
 
@@ -964,9 +933,9 @@ export default function App() {
             {/* Difficulty & Mode Selectors */}
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <div className="text-xs font-medium tracking-wide text-[#bfb4a2] mb-2">Opponent Mastery</div>
+                <div className="text-xs font-medium tracking-wide text-[#bfb4a2] mb-2">Opponent Difficulty</div>
                 <div className="flex items-center gap-1 p-1 dojo-inset">
-                  {(['APPRENTICE', 'WARRIOR', 'MASTER'] as Difficulty[]).map((level) => (
+                  {(['EASY', 'MEDIUM', 'HARD'] as Difficulty[]).map((level) => (
                     <button
                       key={level}
                       onClick={() => setDifficulty(level)}
@@ -976,7 +945,7 @@ export default function App() {
                           : 'text-[#a39786] hover:text-[#ebe2d3]'
                       }`}
                     >
-                      {level === 'APPRENTICE' ? 'Apprentice' : level === 'WARRIOR' ? 'Warrior' : 'Master'}
+                      {DIFFICULTY_LABELS[level]}
                     </button>
                   ))}
                 </div>
@@ -996,14 +965,14 @@ export default function App() {
                     Best-of-3 Duel
                   </button>
                   <button
-                    onClick={() => setMode('SPARRING')}
+                    onClick={() => setMode('QUICK_DUEL')}
                     className={`flex-1 py-1.5 px-3 text-xs font-semibold dojo-tab whitespace-nowrap ${
-                      mode === 'SPARRING'
+                      mode === 'QUICK_DUEL'
                         ? 'dojo-tab-active-crimson'
                         : 'text-[#a39786] hover:text-[#ebe2d3]'
                     }`}
                   >
-                    Sparring Dojo
+                    Quick Duel
                   </button>
                 </div>
               </div>
@@ -1015,7 +984,7 @@ export default function App() {
                 onClick={() => startMatch(mode)}
                 className="px-7 py-3 dojo-cta font-display font-bold tracking-[0.08em] text-sm sm:text-base whitespace-nowrap"
               >
-                {mode === 'SPARRING' ? 'Enter Sparring Dojo' : 'Start Duel'}
+                {mode === 'QUICK_DUEL' ? 'Enter Quick Duel' : 'Start Duel'}
               </button>
 
               <button
@@ -1026,52 +995,7 @@ export default function App() {
                 Move Glossary
               </button>
 
-              <button
-                onClick={() => setCustomArtOpen((v) => !v)}
-                className="px-4 py-3 dojo-btn text-sm font-medium flex items-center gap-2 whitespace-nowrap"
-              >
-                <ImagePlus className="w-4 h-4 text-[#b8aa95]" />
-                Custom Art
-              </button>
             </div>
-
-            {/* Optional Custom Art Loader */}
-            {customArtOpen && (
-              <div className="mt-4 pt-4 border-t border-[#4c3c29] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <label className="flex flex-col gap-1.5 p-3 dojo-inset cursor-pointer hover:border-[#786043] transition-colors">
-                  <span className="font-medium text-[#e7ded0]">
-                    Arena Backdrop (background.png)
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleUploadArt('backgroundUrl', e.target.files?.[0])}
-                    className="text-[#ada18f] file:mr-2 file:py-1 file:px-2.5 file:rounded-xs file:border file:border-[#5c4832] file:bg-[#241e19] file:text-[#ebe2d3]"
-                  />
-                </label>
-
-                <label className="flex flex-col gap-1.5 p-3 dojo-inset cursor-pointer hover:border-[#786043] transition-colors">
-                  <span className="font-medium text-[#e7ded0]">
-                    Fighter Sprite (fighters.png)
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleUploadArt('fightersUrl', e.target.files?.[0])}
-                    className="text-[#ada18f] file:mr-2 file:py-1 file:px-2.5 file:rounded-xs file:border file:border-[#5c4832] file:bg-[#241e19] file:text-[#ebe2d3]"
-                  />
-                </label>
-
-                {(customArt.backgroundUrl || customArt.fightersUrl) && (
-                  <button
-                    onClick={() => setCustomArt({ backgroundUrl: null, fightersUrl: null })}
-                    className="sm:col-span-2 text-left text-[#dfb263] hover:text-[#f0ca86] underline"
-                  >
-                    Restore default misty pagoda arena &amp; articulated silhouettes
-                  </button>
-                )}
-              </div>
-            )}
 
             {/* Quiet Unboxed Career Record & Controls Summary */}
             <div className="mt-6 pt-4 border-t border-[#423424] flex flex-wrap items-center justify-between gap-2 text-xs text-[#b5aa98]">
@@ -1104,7 +1028,7 @@ export default function App() {
 
             <h2 className="font-display text-2xl font-bold text-[#efe7d8]">Duel Paused</h2>
             <p className="text-xs text-[#b8ae9f] mt-1">
-              {mode === 'SPARRING' ? 'Sparring Dojo' : `Round ${hud.round} · ${difficulty}`}
+              {mode === 'QUICK_DUEL' ? 'Quick Duel' : `Round ${hud.round} · ${DIFFICULTY_LABELS[difficulty]}`}
             </p>
             <div className="mt-6 flex flex-col gap-2.5">
               <button
@@ -1152,13 +1076,15 @@ export default function App() {
             <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 right-1.5 w-3 h-3 border-b border-r border-[#c69d5a]/75" />
 
             <p className="text-xs uppercase tracking-[0.2em] text-[#d8ab59]">
-              Match Complete
+              {mode === 'QUICK_DUEL' ? 'Quick Duel Complete' : 'Match Complete'}
             </p>
             <h2 className="font-display dojo-title-text text-2xl sm:text-3xl font-bold mt-2">
               {hud.winnerText}
             </h2>
             <p className="font-mono-tabular text-sm text-[#d4cbbd] mt-3">
-              Rounds: Ningthou {hud.p1Wins} — {hud.p2Wins} Kangla Shadow
+              {mode === 'QUICK_DUEL'
+                ? 'Kangla Shadow defeated in Quick Duel'
+                : `Rounds: Ningthou ${hud.p1Wins} — ${hud.p2Wins} Kangla Shadow`}
             </p>
             <div className="mt-6 flex items-center justify-center gap-3">
               <button

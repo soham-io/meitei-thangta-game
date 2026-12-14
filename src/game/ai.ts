@@ -6,7 +6,16 @@ export interface AiBrainState {
   plannedMove: 'blade' | 'kick' | 'special' | null;
   plannedDir: 'fwd' | 'back' | 'up' | 'down' | 'neutral';
   jumpCooldown: number;
+  quickDuelPlayerAttacking: boolean;
+  quickDuelGuardPlanned: boolean;
+  quickDuelGuardDelay: number;
 }
+
+const QUICK_DUEL_DIFFICULTY: Record<Difficulty, { reactionDelay: number; blockChance: number }> = {
+  EASY: { reactionDelay: 0.28, blockChance: 0.08 },
+  MEDIUM: { reactionDelay: 0.12, blockChance: 0.24 },
+  HARD: { reactionDelay: 0.05, blockChance: 0.38 },
+};
 
 export function createAiBrain(): AiBrainState {
   return {
@@ -15,6 +24,9 @@ export function createAiBrain(): AiBrainState {
     plannedMove: null,
     plannedDir: 'neutral',
     jumpCooldown: 0,
+    quickDuelPlayerAttacking: false,
+    quickDuelGuardPlanned: false,
+    quickDuelGuardDelay: 0,
   };
 }
 
@@ -38,14 +50,27 @@ export function computeAiInput(
     guardHeld: false,
   };
 
-  // In Sparring mode, AI defends lightly and mostly lets player practice combos
-  if (mode === 'SPARRING') {
+  if (mode === 'QUICK_DUEL') {
+    const tuning = QUICK_DUEL_DIFFICULTY[difficulty];
     const dist = Math.abs(player.x - ai.x);
     if (dist > 260) {
       if (ai.x > player.x) empty.left = true;
       else empty.right = true;
-    } else if (player.action === 'ATTACK' && Math.random() < 0.04) {
-      empty.guardHeld = true;
+    }
+
+    if (player.action === 'ATTACK') {
+      if (!brain.quickDuelPlayerAttacking) {
+        brain.quickDuelGuardPlanned = Math.random() < tuning.blockChance;
+        brain.quickDuelGuardDelay = tuning.reactionDelay;
+      }
+      brain.quickDuelPlayerAttacking = true;
+      if (brain.quickDuelGuardPlanned) {
+        brain.quickDuelGuardDelay = Math.max(0, brain.quickDuelGuardDelay - dt);
+        empty.guardHeld = brain.quickDuelGuardDelay === 0;
+      }
+    } else {
+      brain.quickDuelPlayerAttacking = false;
+      brain.quickDuelGuardPlanned = false;
     }
     return empty;
   }
@@ -58,11 +83,11 @@ export function computeAiInput(
   const towardLeft = dx < 0;
 
   const reactionScale =
-    difficulty === 'MASTER' ? 0.14 : difficulty === 'WARRIOR' ? 0.24 : 0.4;
+    difficulty === 'HARD' ? 0.14 : difficulty === 'MEDIUM' ? 0.24 : 0.4;
   const blockChance =
-    difficulty === 'MASTER' ? 0.72 : difficulty === 'WARRIOR' ? 0.45 : 0.2;
+    difficulty === 'HARD' ? 0.72 : difficulty === 'MEDIUM' ? 0.45 : 0.2;
   const aggression =
-    difficulty === 'MASTER' ? 0.78 : difficulty === 'WARRIOR' ? 0.56 : 0.35;
+    difficulty === 'HARD' ? 0.78 : difficulty === 'MEDIUM' ? 0.56 : 0.35;
 
   // Immediate defensive reaction if player attacks close
   if (player.action === 'ATTACK' && dist < 175 && brain.decisionTimer <= 0.06) {
@@ -106,7 +131,7 @@ export function computeAiInput(
     } else {
       // Close range exchange
       const r = Math.random();
-      if (ai.focus >= 50 && r < (difficulty === 'MASTER' ? 0.42 : 0.24)) {
+      if (ai.focus >= 50 && r < (difficulty === 'HARD' ? 0.42 : 0.24)) {
         brain.intent = 'attack';
         brain.plannedMove = 'special';
       } else if (r < aggression) {

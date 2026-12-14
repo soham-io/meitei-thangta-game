@@ -16,6 +16,12 @@
     padding: 0;
     overflow: hidden;
     background-color: #100e0d;
+    background-image:
+      linear-gradient(rgba(8, 9, 14, 0.12), rgba(8, 9, 14, 0.12)),
+      url('./assets/images/Misty Pagoda Valley with College Banners.png');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
     user-select: none;
