@@ -1,28 +1,24 @@
-# ⚔️ Thang-Ta: Traditional Indian Martial Arts Game
+# ⚔️ Thang-Ta: Traditional Manipuri Martial Arts Game
 
-<div align="center">
-  <img width="1200" height="475" alt="Thang-Ta Game Banner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+\<div align="center">   \<img width="1200" height="475" alt="Thang-Ta Game Banner" src="YOUR_GAME_BANNER_URL" /> \</div>
 
 ## 🥋 About the Game
 
-Welcome to **Thang-Ta**, an interactive game inspired by the traditional martial art of Manipur, India.
+**Thang-Ta** is a traditional martial art originating from Manipur, India. It combines sword and spear techniques with agility, discipline, coordination, and strategic movement.
 
-Thang-Ta is a traditional martial art that combines sword and spear techniques, emphasizing discipline, agility, coordination, and strategic movement.
+This project brings the spirit of this traditional martial art into a digital gaming experience, aiming to promote awareness of India's rich cultural heritage through interactive gameplay.
 
-This game aims to introduce players to the cultural heritage of Thang-Ta through an engaging digital experience.
+## 🎮 Features
 
-### 🎮 Game Features
+- Engaging gameplay inspired by traditional Thang-Ta.
+- Interactive gaming experience.
+- Traditional martial arts-inspired design.
+- Smooth and intuitive user interface.
+- Challenges that encourage strategic thinking and coordination.
 
-- Interactive gameplay inspired by traditional Thang-Ta.
-- Engaging challenges and game mechanics.
-- Traditional martial arts-inspired visual design.
-- User-friendly interface.
-- AI-powered features using Google's Gemini API (if enabled in the application).
+## 🚀 Getting Started
 
-## 🚀 Run the Game Locally
-
-Follow these steps to install and run the project on your computer.
+Follow these instructions to run the project on your local machine.
 
 ### Prerequisites
 
@@ -30,47 +26,27 @@ Make sure you have installed:
 
 - [Node.js](https://nodejs.org/) (LTS version recommended).
 - npm (included with Node.js).
-- A code editor such as [Visual Studio Code](https://code.visualstudio.com/).
+- [Visual Studio Code](https://code.visualstudio.com/) or another code editor.
 
 ### 1. Clone the Repository
-
-Open your terminal and run:
 
 ```bash
 git clone YOUR_GITHUB_REPOSITORY_URL
 ```
 
-Navigate into the project folder:
+### 2. Navigate to the Project Directory
 
 ```bash
 cd YOUR_PROJECT_FOLDER
 ```
 
-### 2. Install Dependencies
-
-Install all the required packages:
+### 3. Install Dependencies
 
 ```bash
 npm install
 ```
 
-### 3. Configure the Gemini API Key
-
-If your application uses Google's Gemini API:
-
-1. Create an API key through [Google AI Studio](https://aistudio.google.com/apikey).
-2. Create a file named `.env.local` in the root directory of your project.
-3. Add your API key:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
-```
-
-Keep your API key private. Do not upload `.env.local` to GitHub.
-
-### 4. Start the Development Server
-
-Run the following command:
+### 4. Run the Development Server
 
 ```bash
 npm run dev
@@ -78,27 +54,27 @@ npm run dev
 
 ### 5. Open the Game
 
-Once the development server starts, the terminal will display a local URL, usually:
+After starting the development server, open the local URL displayed in your terminal.
+
+For example:
 
 ```text
 http://localhost:5173
 ```
 
-Open this URL in your browser to play and test your Thang-Ta game.
-
 ## 🛠️ Technologies Used
 
-- React / JavaScript (depending on project configuration)
+- HTML
+- CSS
+- JavaScript
+- React (if applicable)
 - Node.js
-- Vite (if configured)
-- Google Gemini API (if enabled)
+- Vite (if applicable)
 
 ## 🇮🇳 Cultural Significance
 
-Thang-Ta is an important part of Manipur's cultural heritage. This project seeks to promote awareness of this traditional martial art through technology and interactive learning.
-
-**Explore the tradition. Experience the art. Celebrate Thang-Ta!**
+Thang-Ta represents an important part of Manipur's traditional martial arts heritage. Through this project, we aim to celebrate, preserve, and introduce this unique art form to a wider audience.
 
 ---
 
-Developed with ❤️ to promote India's traditional martial arts heritage.
+**Explore the Tradition. Experience the Art. Celebrate Thang-Ta.**
