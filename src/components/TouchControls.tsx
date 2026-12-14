@@ -90,7 +90,7 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
         onPointerUp={clearDpad}
         onPointerCancel={clearDpad}
         onLostPointerCapture={clearDpad}
-        className="pointer-events-auto relative w-[clamp(9rem,42vw,10.75rem)] h-[clamp(9rem,42vw,10.75rem)] sm:w-36 sm:h-36 rounded-full bg-black/30 border border-white/15 backdrop-blur-xs flex items-center justify-center"
+        className="pointer-events-auto relative w-[clamp(9rem,40vw,10rem)] h-[clamp(9rem,40vw,10rem)] sm:w-36 sm:h-36 rounded-full bg-black/30 border border-white/15 backdrop-blur-xs flex items-center justify-center"
         aria-label="Movement Directional Pad"
       >
         <div
@@ -121,7 +121,7 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
           onPointerCancel={() => {
             touchInputRef.current.guardHeld = false;
           }}
-          className="w-[clamp(3.5rem,17vw,4.25rem)] h-[clamp(3.5rem,17vw,4.25rem)] sm:w-14 sm:h-14 rounded-full bg-black/35 active:bg-stone-700/60 border border-white/20 text-stone-100 flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
+          className="w-[clamp(3.5rem,16vw,4rem)] h-[clamp(3.5rem,16vw,4rem)] sm:w-14 sm:h-14 rounded-full bg-black/35 active:bg-stone-700/60 border border-white/20 text-stone-100 flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
           aria-label="Guard and Parry"
         >
           <Shield className="w-4 h-4" />
@@ -136,7 +136,7 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
               touchInputRef.current.specialPressed = true;
             }
           }}
-          className={`w-[clamp(3.5rem,17vw,4.25rem)] h-[clamp(3.5rem,17vw,4.25rem)] sm:w-14 sm:h-14 rounded-full border flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs transition-opacity ${
+          className={`w-[clamp(3.5rem,16vw,4rem)] h-[clamp(3.5rem,16vw,4rem)] sm:w-14 sm:h-14 rounded-full border flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs transition-opacity ${
             canSpecial
               ? 'bg-amber-500/35 border-amber-300/80 text-amber-100 active:bg-amber-500/60'
               : 'bg-black/25 border-white/10 text-white/35'
@@ -153,7 +153,7 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
             e.preventDefault();
             touchInputRef.current.bladePressed = true;
           }}
-          className="w-[clamp(4rem,19vw,4.75rem)] h-[clamp(4rem,19vw,4.75rem)] sm:w-16 sm:h-16 rounded-full bg-red-900/45 active:bg-red-700/70 border border-red-400/50 text-white flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
+          className="w-[clamp(4rem,18vw,4.5rem)] h-[clamp(4rem,18vw,4.5rem)] sm:w-16 sm:h-16 rounded-full bg-red-900/45 active:bg-red-700/70 border border-red-400/50 text-white flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
           aria-label="Blade Attack"
         >
           <Sword className="w-5 h-5" />
@@ -166,7 +166,7 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
             e.preventDefault();
             touchInputRef.current.kickPressed = true;
           }}
-          className="w-[clamp(4rem,19vw,4.75rem)] h-[clamp(4rem,19vw,4.75rem)] sm:w-16 sm:h-16 rounded-full bg-amber-900/45 active:bg-amber-700/70 border border-amber-400/50 text-white flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
+          className="w-[clamp(4rem,18vw,4.5rem)] h-[clamp(4rem,18vw,4.5rem)] sm:w-16 sm:h-16 rounded-full bg-amber-900/45 active:bg-amber-700/70 border border-amber-400/50 text-white flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
           aria-label="Kick Attack"
         >
           <Zap className="w-5 h-5" />
