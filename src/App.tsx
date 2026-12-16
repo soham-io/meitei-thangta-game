@@ -95,9 +95,7 @@ export default function App() {
 
   const [muted, setMuted] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
-  const [touchOverlay, setTouchOverlay] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 860 : false
-  );
+  const [touchOverlay, setTouchOverlay] = useState(true);
   const [stats, setStats] = useState<CareerStats>(loadStats);
 
   const [callouts, setCallouts] = useState<Callout[]>([]);
@@ -424,7 +422,8 @@ export default function App() {
             bladePressed: (pendingBladeRef.current || Boolean(touch.bladePressed)) && !simultaneousJk,
             kickPressed: (pendingKickRef.current || Boolean(touch.kickPressed)) && !simultaneousJk,
             specialPressed: simultaneousJk || Boolean(touch.specialPressed),
-            guardHeld: Boolean(touch.guardHeld),
+            guardHeld:
+              keys.has('ShiftLeft') || keys.has('ShiftRight') || Boolean(touch.guardHeld),
           };
 
           // Clear one-shot triggers
@@ -808,7 +807,7 @@ export default function App() {
                     setGlossaryOpen(true);
                   }}
                   className="p-1.5 rounded bg-black/55 border border-stone-700/80 text-stone-300 hover:text-white transition-colors"
-                  title="Thang-Ta Move Glossary"
+                  title="Open combat move glossary"
                   aria-label="Open Move Glossary"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
@@ -911,7 +910,7 @@ export default function App() {
             <div className="flex items-start justify-between gap-4 border-b border-[#4c3c29] pb-5">
               <div>
                 <p className="text-xs font-medium tracking-[0.2em] uppercase text-[#d8ab59]">
-                  Huyen Langlon · Martial Tradition of Manipur
+                  Thang-Ta · Martial Tradition of Manipur
                 </p>
                 <h1 className="font-display dojo-title-text text-4xl sm:text-5xl font-extrabold tracking-[0.06em] mt-1.5 text-balance">
                   MEITEI BLADE
@@ -927,7 +926,7 @@ export default function App() {
             </div>
 
             <p className="mt-4 text-sm sm:text-[15px] text-[#d9d0c1] leading-relaxed">
-              Fight from the 45-degree <strong className="text-[#f4ede0] font-semibold">Nongsha Phirep</strong> lion&apos;s posture. Chain curved <strong className="text-[#f4ede0] font-semibold">Thang</strong> blade cuts with <strong className="text-[#f4ede0] font-semibold">Sarit-Sarak</strong> footwork, deflect strikes with <strong className="text-[#f4ede0] font-semibold">Hanba Guard</strong>, and unleash the twin-arc <strong className="text-[#eab962] font-semibold">Khujeng Leibi</strong> finisher at 50% Focus.
+              A fictionalised combat game inspired by Thang-Ta. The postures, move names, techniques, and combat actions in MEITEI BLADE are game-designed interpretations, not a guide to traditional terminology or training.
             </p>
 
             {/* Difficulty & Mode Selectors */}
@@ -1010,7 +1009,7 @@ export default function App() {
                 </span>
               </div>
               <div className="text-[#c2b7a5]">
-                WASD Move · Space Jump · J Blade · K Kick · J+K Special
+                WASD Move · Space Jump · Shift Guard · J Blade · K Kick · J+K Special
               </div>
             </div>
           </div>
@@ -1044,7 +1043,7 @@ export default function App() {
                 onClick={() => setGlossaryOpen(true)}
                 className="w-full py-2.5 px-4 dojo-btn text-sm font-medium"
               >
-                Thang-Ta Move Glossary
+                Combat Move Glossary
               </button>
               <button
                 onClick={() => startMatch(mode)}

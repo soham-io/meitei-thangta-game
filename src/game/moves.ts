@@ -172,7 +172,7 @@ export const MOVE_GLOSSARY: MoveSpec[] = [
   {
     id: 'chong_khong',
     name: 'Chong-Khong',
-    inputLabel: 'Space + K',
+    inputLabel: 'Space, then K (Airborne)',
     technique: 'Flying crescent kick',
     duration: 0.48,
     lungeVx: 240,

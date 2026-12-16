@@ -91,7 +91,7 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
         onPointerCancel={clearDpad}
         onLostPointerCapture={clearDpad}
         className="pointer-events-auto relative w-[clamp(9rem,40vw,10rem)] h-[clamp(9rem,40vw,10rem)] sm:w-36 sm:h-36 rounded-full bg-black/30 border border-white/15 backdrop-blur-xs flex items-center justify-center"
-        aria-label="Movement Directional Pad"
+        aria-label="Movement directional pad: WASD or arrow keys; Space to jump"
       >
         <div
           className="joystick-thumb absolute left-1/2 top-1/2 w-12 h-12 rounded-full bg-white/20 border border-white/40"
@@ -101,10 +101,16 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
           }}
           aria-hidden="true"
         />
-        <span className="absolute top-2 text-[10px] font-semibold tracking-wider text-white/60">JUMP</span>
-        <span className="absolute bottom-2 text-[10px] font-semibold tracking-wider text-white/60">CROUCH</span>
-        <span className="absolute left-2.5 text-[10px] font-semibold text-white/60">L</span>
-        <span className="absolute right-2.5 text-[10px] font-semibold text-white/60">R</span>
+        <span className="absolute top-2 flex flex-col items-center gap-0.5">
+          <kbd className="rounded border border-amber-300/80 bg-amber-300 px-1.5 py-0.5 text-[9px] font-black leading-none text-stone-950 shadow">W</kbd>
+          <span className="text-[9px] font-semibold tracking-wider text-white/70">JUMP · SPACE</span>
+        </span>
+        <span className="absolute bottom-2 flex flex-col items-center gap-0.5">
+          <span className="text-[9px] font-semibold tracking-wider text-white/70">CROUCH</span>
+          <kbd className="rounded border border-amber-300/80 bg-amber-300 px-1.5 py-0.5 text-[9px] font-black leading-none text-stone-950 shadow">S</kbd>
+        </span>
+        <kbd className="absolute left-2.5 rounded border border-amber-300/80 bg-amber-300 px-1.5 py-0.5 text-[9px] font-black leading-none text-stone-950 shadow">A</kbd>
+        <kbd className="absolute right-2.5 rounded border border-amber-300/80 bg-amber-300 px-1.5 py-0.5 text-[9px] font-black leading-none text-stone-950 shadow">D</kbd>
       </div>
 
       {/* Right Corner: Action Buttons (>= 48px touch targets) */}
@@ -121,9 +127,10 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
           onPointerCancel={() => {
             touchInputRef.current.guardHeld = false;
           }}
-          className="w-[clamp(3.5rem,16vw,4rem)] h-[clamp(3.5rem,16vw,4rem)] sm:w-14 sm:h-14 rounded-full bg-black/35 active:bg-stone-700/60 border border-white/20 text-stone-100 flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
+          className="relative w-[clamp(3.5rem,16vw,4rem)] h-[clamp(3.5rem,16vw,4rem)] sm:w-14 sm:h-14 rounded-full bg-black/35 active:bg-stone-700/60 border border-white/20 text-stone-100 flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
           aria-label="Guard and Parry"
         >
+          <kbd className="absolute -top-1.5 left-1/2 -translate-x-1/2 rounded border border-amber-300/80 bg-amber-300 px-1.5 py-0.5 text-[9px] font-black leading-none text-stone-950 shadow">SHIFT</kbd>
           <Shield className="w-4 h-4" />
           <span className="text-[10px] font-semibold">GUARD</span>
         </button>
@@ -136,13 +143,14 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
               touchInputRef.current.specialPressed = true;
             }
           }}
-          className={`w-[clamp(3.5rem,16vw,4rem)] h-[clamp(3.5rem,16vw,4rem)] sm:w-14 sm:h-14 rounded-full border flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs transition-opacity ${
+          className={`relative w-[clamp(3.5rem,16vw,4rem)] h-[clamp(3.5rem,16vw,4rem)] sm:w-14 sm:h-14 rounded-full border flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs transition-opacity ${
             canSpecial
               ? 'bg-amber-500/35 border-amber-300/80 text-amber-100 active:bg-amber-500/60'
               : 'bg-black/25 border-white/10 text-white/35'
           }`}
           aria-label="Khujeng Leibi Special"
         >
+          <kbd className="absolute -top-1.5 left-1/2 -translate-x-1/2 rounded border border-amber-300/80 bg-amber-300 px-1.5 py-0.5 text-[9px] font-black leading-none text-stone-950 shadow">J + K</kbd>
           <Sparkles className="w-4 h-4" />
           <span className="text-[10px] font-semibold">SP</span>
         </button>
@@ -153,9 +161,10 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
             e.preventDefault();
             touchInputRef.current.bladePressed = true;
           }}
-          className="w-[clamp(4rem,18vw,4.5rem)] h-[clamp(4rem,18vw,4.5rem)] sm:w-16 sm:h-16 rounded-full bg-red-900/45 active:bg-red-700/70 border border-red-400/50 text-white flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
+          className="relative w-[clamp(4rem,18vw,4.5rem)] h-[clamp(4rem,18vw,4.5rem)] sm:w-16 sm:h-16 rounded-full bg-red-900/45 active:bg-red-700/70 border border-red-400/50 text-white flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
           aria-label="Blade Attack"
         >
+          <kbd className="absolute -top-1.5 left-1/2 -translate-x-1/2 rounded border border-amber-300/80 bg-amber-300 px-1.5 py-0.5 text-[9px] font-black leading-none text-stone-950 shadow">J</kbd>
           <Sword className="w-5 h-5" />
           <span className="text-[11px] font-bold">BLADE</span>
         </button>
@@ -166,9 +175,10 @@ export function TouchControls({ touchInputRef, focus, visible }: TouchControlsPr
             e.preventDefault();
             touchInputRef.current.kickPressed = true;
           }}
-          className="w-[clamp(4rem,18vw,4.5rem)] h-[clamp(4rem,18vw,4.5rem)] sm:w-16 sm:h-16 rounded-full bg-amber-900/45 active:bg-amber-700/70 border border-amber-400/50 text-white flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
+          className="relative w-[clamp(4rem,18vw,4.5rem)] h-[clamp(4rem,18vw,4.5rem)] sm:w-16 sm:h-16 rounded-full bg-amber-900/45 active:bg-amber-700/70 border border-amber-400/50 text-white flex flex-col items-center justify-center gap-0.5 backdrop-blur-xs"
           aria-label="Kick Attack"
         >
+          <kbd className="absolute -top-1.5 left-1/2 -translate-x-1/2 rounded border border-amber-300/80 bg-amber-300 px-1.5 py-0.5 text-[9px] font-black leading-none text-stone-950 shadow">K</kbd>
           <Zap className="w-5 h-5" />
           <span className="text-[11px] font-bold">KICK</span>
         </button>
