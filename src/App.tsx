@@ -32,6 +32,9 @@ import {
 } from './game/types';
 
 const STATS_STORAGE_KEY = 'meitei_blade_stats_v1';
+const PLAYER_NAME_STORAGE_KEY = 'meitei_blade_player_name_v1';
+const DEFAULT_PLAYER_NAME = 'Ningthou(You)';
+const LEGACY_DEFAULT_PLAYER_NAME = 'Ningthou';
 const DIFFICULTY_LABELS: Record<Difficulty, string> = {
   EASY: 'Easy',
   MEDIUM: 'Medium',
@@ -81,11 +84,27 @@ function saveStats(stats: CareerStats) {
   }
 }
 
+function loadPlayerName(): string {
+  try {
+    const storedName = localStorage.getItem(PLAYER_NAME_STORAGE_KEY)?.trim();
+    return !storedName || storedName === LEGACY_DEFAULT_PLAYER_NAME
+      ? DEFAULT_PLAYER_NAME
+      : storedName;
+  } catch {
+    return DEFAULT_PLAYER_NAME;
+  }
+}
+
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [phase, setPhase] = useState<GamePhase>('TITLE_MENU');
   const phaseRef = useRef<GamePhase>('TITLE_MENU');
+  const [playerName, setPlayerName] = useState(loadPlayerName);
+  const playerNameRef = useRef(playerName);
+  const [editPlayerNameOpen, setEditPlayerNameOpen] = useState(false);
+  const [playerNameDraft, setPlayerNameDraft] = useState(playerName);
+  const [playerNameError, setPlayerNameError] = useState('');
 
   const [difficulty, setDifficulty] = useState<Difficulty>('MEDIUM');
   const difficultyRef = useRef<Difficulty>('MEDIUM');
@@ -119,7 +138,7 @@ export default function App() {
   });
 
   // Simulation mutable refs
-  const p1Ref = useRef<FighterState>(createFighter('p1', 'Ningthou', 'Meitei Blade', -180, 1));
+  const p1Ref = useRef<FighterState>(createFighter('p1', playerName, 'Meitei Blade', -180, 1));
   const p2Ref = useRef<FighterState>(createFighter('p2', 'Kangla Shadow', 'Sentinel', 180, -1));
   const aiBrainRef = useRef<AiBrainState>(createAiBrain());
   const particlesRef = useRef<Particle[]>([]);
@@ -188,7 +207,7 @@ export default function App() {
   const resetRoundFighters = useCallback((roundNum: number) => {
     const prevP1Focus = roundNum === 1 ? 0 : Math.min(50, p1Ref.current.focus);
     const prevP2Focus = roundNum === 1 ? 0 : Math.min(50, p2Ref.current.focus);
-    p1Ref.current = createFighter('p1', 'Ningthou', 'Meitei Blade', -185, 1);
+    p1Ref.current = createFighter('p1', playerNameRef.current, 'Meitei Blade', -185, 1);
     p2Ref.current = createFighter('p2', 'Kangla Shadow', 'Sentinel', 185, -1);
     p1Ref.current.focus = prevP1Focus;
     p2Ref.current.focus = prevP2Focus;
@@ -269,6 +288,11 @@ export default function App() {
       const code = e.code;
 
       if (code === 'Escape') {
+        if (phaseRef.current === 'TITLE_MENU' && editPlayerNameOpen) {
+          setEditPlayerNameOpen(false);
+          setPlayerNameError('');
+          return;
+        }
         if (glossaryOpen) {
           setGlossaryOpen(false);
           return;
@@ -316,7 +340,7 @@ export default function App() {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [glossaryOpen]);
+  }, [editPlayerNameOpen, glossaryOpen]);
 
   // Main 60fps Game Loop
   useEffect(() => {
@@ -381,7 +405,9 @@ export default function App() {
             setHud((h) => ({
               ...h,
               roundBanner: null,
-              winnerText: p1Won ? 'Victory · Meitei Blade Prevails' : 'Defeat · Kangla Shadow Endures',
+              winnerText: p1Won
+                ? `Victory · ${playerNameRef.current} Prevails`
+                : 'Defeat · Kangla Shadow Endures',
             }));
           } else {
             roundRef.current += 1;
@@ -482,7 +508,9 @@ export default function App() {
                 p1WinsRef.current += 1;
                 p1Ref.current.action = 'VICTORY';
                 p1Ref.current.actionTime = 0;
-                banner = p2Ko ? 'K.O. · Ningthou' : 'Time Up · Ningthou';
+                banner = p2Ko
+                  ? `K.O. · ${playerNameRef.current}`
+                  : `Time Up · ${playerNameRef.current}`;
                 if (p2Ko) {
                   setStats((prev) => {
                     const nextStreak = prev.currentStreak + 1;
@@ -543,7 +571,7 @@ export default function App() {
               p1Wins: 1,
               p2Wins: 0,
               roundBanner: null,
-              winnerText: 'Victory · Meitei Blade Prevails',
+              winnerText: `Victory · ${playerNameRef.current} Prevails`,
             }));
           }
         }
@@ -632,6 +660,32 @@ export default function App() {
     audioEngine.setMuted(next);
   };
 
+  const openPlayerNameEditor = () => {
+    setPlayerNameDraft(playerName);
+    setPlayerNameError('');
+    setEditPlayerNameOpen(true);
+  };
+
+  const savePlayerName = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const nextName = playerNameDraft.trim();
+    if (!nextName) {
+      setPlayerNameError('Enter a player name before saving.');
+      return;
+    }
+
+    try {
+      localStorage.setItem(PLAYER_NAME_STORAGE_KEY, nextName);
+      playerNameRef.current = nextName;
+      p1Ref.current.name = nextName;
+      setPlayerName(nextName);
+      setEditPlayerNameOpen(false);
+      setPlayerNameError('');
+    } catch {
+      setPlayerNameError('Could not save your name. Check your browser storage settings and try again.');
+    }
+  };
+
   const inCombatView = phase !== 'TITLE_MENU';
   const opponentMaxHp =
     mode === 'QUICK_DUEL' ? QUICK_DUEL_OPPONENT_MAX_HP : 100;
@@ -649,12 +703,12 @@ export default function App() {
       {inCombatView && (
         <header className="fixed inset-x-0 top-0 z-20 px-4 sm:px-8 pt-3 sm:pt-4 pointer-events-none">
           <div className="max-w-6xl mx-auto flex items-start justify-between gap-3 sm:gap-6">
-            {/* Player 1 (Ningthou) Meter */}
+            {/* Player 1 Meter */}
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline justify-between gap-2 mb-1">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="font-display text-sm sm:text-base font-bold tracking-wide text-amber-300 truncate">
-                    Ningthou
+                    {playerName}
                   </span>
                   {mode === 'DUEL' && (
                     <div className="flex items-center gap-1" aria-label={`Player rounds won: ${hud.p1Wins}`}>
@@ -993,7 +1047,12 @@ export default function App() {
                 <BookOpen className="w-4 h-4 text-[#dca956]" />
                 Move Glossary
               </button>
-
+              <button
+                onClick={openPlayerNameEditor}
+                className="px-4 py-3 dojo-btn text-sm font-semibold tracking-wide whitespace-nowrap"
+              >
+                EDIT PLAYER NAME
+              </button>
             </div>
 
             {/* Quiet Unboxed Career Record & Controls Summary */}
@@ -1014,6 +1073,67 @@ export default function App() {
             </div>
           </div>
         </section>
+      )}
+
+      {phase === 'TITLE_MENU' && editPlayerNameOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="player-name-title"
+        >
+          <form
+            onSubmit={savePlayerName}
+            className="relative w-full max-w-sm dojo-panel p-6 sm:p-7"
+          >
+            <span aria-hidden="true" className="pointer-events-none absolute top-1.5 left-1.5 w-3 h-3 border-t border-l border-[#c69d5a]/75" />
+            <span aria-hidden="true" className="pointer-events-none absolute top-1.5 right-1.5 w-3 h-3 border-t border-r border-[#c69d5a]/75" />
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1.5 w-3 h-3 border-b border-l border-[#c69d5a]/75" />
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 right-1.5 w-3 h-3 border-b border-r border-[#c69d5a]/75" />
+
+            <h2 id="player-name-title" className="font-display text-xl font-bold tracking-wide text-[#e8c67d]">
+              Edit Player Name
+            </h2>
+            <label htmlFor="player-name-input" className="mt-5 block text-xs font-medium tracking-wide text-[#bfb4a2]">
+              PLAYER NAME
+            </label>
+            <input
+              id="player-name-input"
+              autoFocus
+              value={playerNameDraft}
+              onChange={(event) => {
+                setPlayerNameDraft(event.target.value);
+                setPlayerNameError('');
+              }}
+              className="mt-2 w-full px-3 py-2.5 dojo-inset text-sm text-[#efe7d8] outline-none focus:border-[#b89254] focus:ring-1 focus:ring-[#b89254]/50"
+              aria-invalid={Boolean(playerNameError)}
+              aria-describedby={playerNameError ? 'player-name-error' : undefined}
+            />
+            {playerNameError && (
+              <p id="player-name-error" role="alert" className="mt-2 text-xs text-red-300">
+                {playerNameError}
+              </p>
+            )}
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditPlayerNameOpen(false);
+                  setPlayerNameError('');
+                }}
+                className="w-full px-4 py-2.5 dojo-btn text-sm font-medium sm:w-auto"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="w-full px-4 py-2.5 dojo-cta text-sm font-semibold sm:w-auto"
+              >
+                Save Name
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       {/* Pause Modal */}
@@ -1083,7 +1203,7 @@ export default function App() {
             <p className="font-mono-tabular text-sm text-[#d4cbbd] mt-3">
               {mode === 'QUICK_DUEL'
                 ? 'Kangla Shadow defeated in Quick Duel'
-                : `Rounds: Ningthou ${hud.p1Wins} — ${hud.p2Wins} Kangla Shadow`}
+                : `Rounds: ${playerName} ${hud.p1Wins} — ${hud.p2Wins} Kangla Shadow`}
             </p>
             <div className="mt-6 flex items-center justify-center gap-3">
               <button
